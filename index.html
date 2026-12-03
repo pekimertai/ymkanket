@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yemek Sipariş Uygulamaları Performans Değerlendirmesi</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Excel dışa aktarma kütüphanesi (SheetJS) -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #fce7f3 0%, #e0e7ff 50%, #dcfce7 100%);
+            --clay-card: rgba(255, 255, 255, 0.88);
+            --clay-shadow: 
+                12px 12px 24px rgba(163, 177, 198, 0.35),
+                -8px -8px 20px rgba(255, 255, 255, 0.9),
+                inset 4px 4px 10px rgba(255, 255, 255, 0.8),
+                inset -4px -4px 10px rgba(209, 217, 230, 0.45);
+            --clay-inner: 
+                inset 5px 5px 10px rgba(186, 196, 214, 0.45),
+                inset -5px -5px 10px rgba(255, 255, 255, 0.95);
+            --clay-btn:
+                6px 6px 14px rgba(124, 58, 237, 0.25),
+                -4px -4px 10px rgba(255, 255, 255, 0.8),
+                inset 2px 2px 6px rgba(255, 255, 255, 0.5);
+            --primary: #7c3aed;
+            --primary-soft: #ede9fe;
+            --accent-pink: #ec4899;
+            --accent-mint: #10b981;
+            --text-main: #334155;
+            --text-muted: #64748b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Nunito', sans-serif;
+        }
+
+        body {
+            background: var(--bg-gradient);
+            background-attachment: fixed;
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: 32px 16px 80px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 860px;
+            margin: 0 auto;
+        }
+
+        /* Claymorphism Kart Tasarımı */
+        .clay-box {
+            background: var(--clay-card);
+            border-radius: 32px;
+            padding: 32px;
+            margin-bottom: 28px;
+            box-shadow: var(--clay-shadow);
+            border: 2px solid rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(12px);
+            transition: transform 0.25s ease;
+        }
+
+        .header-card {
+            text-align: center;
+            background: linear-gradient(145deg, rgba(255,255,255,0.95), rgba(245,243,255,0.9));
+        }
+
+        .badge {
+            display: inline-block;
+            background: var(--primary-soft);
+            color: var(--primary);
+            font-weight: 800;
+            font-size: 0.82rem;
+            padding: 6px 16px;
+            border-radius: 999px;
+            margin-bottom: 14px;
+            box-shadow: 3px 3px 8px rgba(124, 58, 237, 0.12), -2px -2px 6px #fff;
+        }
+
+        h1 {
+            font-size: 1.85rem;
+            font-weight: 800;
+            color: #1e293b;
+            margin-bottom: 12px;
+            line-height: 1.3;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 0.98rem;
+            max-width: 680px;
+            margin: 0 auto;
+        }
+
+        .section-title {
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: #1e293b;
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .step-pill {
+            background: linear-gradient(135deg, #8b5cf6, #ec4899);
+            color: white;
+            width: 32px;
+            height: 32px;
+            border-radius: 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.95rem;
+            box-shadow: 3px 3px 8px rgba(236, 72, 153, 0.3);
+            flex-shrink: 0;
+        }
+
+        /* Seçenek Butonları (Radio) */
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 14px;
+        }
+
+        .clay-option {
+            position: relative;
+            cursor: pointer;
+        }
+
+        .clay-option input {
+            position: absolute;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .clay-option span {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 18px;
+            border-radius: 20px;
+            background: #f8fafc;
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: var(--text-main);
+            box-shadow: 5px 5px 12px rgba(186, 196, 214, 0.4), -4px -4px 10px #ffffff;
+            border: 2px solid transparent;
+            transition: all 0.2s ease;
+        }
+
+        .clay-option input:checked + span {
+            background: linear-gradient(135deg, #ede9fe, #fce7f3);
+            color: var(--primary);
+            border-color: #c4b5fd;
+            box-shadow: var(--clay-inner);
+            transform: scale(0.98);
+        }
+
+        .clay-option span::before {
+            content: '';
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #e2e8f0;
+            box-shadow: inset 2px 2px 4px rgba(0,0,0,0.1);
+            flex-shrink: 0;
+            transition: all 0.2s;
+        }
+
+        .clay-option input:checked + span::before {
+            background: var(--primary);
+            box-shadow: 0 0 0 4px #ddd6fe;
+        }
+
+        .clay-input {
+            width: 100%;
+            padding: 14px 18px;
+            border: none;
+            border-radius: 18px;
+            background: #f1f5f9;
+            box-shadow: var(--clay-inner);
+            font-size: 0.98rem;
+            font-weight: 600;
+            color: var(--text-main);
+            outline: none;
+            margin-top: 8px;
+        }
+
+        .clay-input:focus {
+            background: #ffffff;
+            box-shadow: inset 3px 3px 7px rgba(124, 58, 237, 0.2), 0 0 0 3px rgba(124, 58, 237, 0.15);
+        }
+
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        /* AHP İkili Karşılaştırma Kartları */
+        .ahp-guide {
+            background: #f5f3ff;
+            border-radius: 20px;
+            padding: 14px 18px;
+            font-size: 0.88rem;
+            color: #5b21b6;
+            margin-bottom: 20px;
+            box-shadow: var(--clay-inner);
+        }
+
+        .ahp-row {
+            background: rgba(248, 250, 252, 0.9);
+            border-radius: 24px;
+            padding: 18px;
+            margin-bottom: 16px;
+            box-shadow: 6px 6px 14px rgba(186, 196, 214, 0.35), -5px -5px 12px #ffffff;
+        }
+
+        .ahp-labels {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            font-weight: 800;
+            font-size: 0.95rem;
+            gap: 10px;
+        }
+
+        .crit-left {
+            color: #7c3aed;
+            background: #ede9fe;
+            padding: 6px 14px;
+            border-radius: 14px;
+        }
+
+        .crit-right {
+            color: #db2777;
+            background: #fce7f3;
+            padding: 6px 14px;
+            border-radius: 14px;
+            text-align: right;
+        }
+
+        .scale-group {
+            display: grid;
+            grid-template-columns: repeat(9, 1fr);
+            gap: 6px;
+        }
+
+        .scale-btn {
+            cursor: pointer;
+            text-align: center;
+        }
+
+        .scale-btn input {
+            display: none;
+        }
+
+        .scale-btn span {
+            display: block;
+            padding: 10px 0;
+            border-radius: 14px;
+            font-weight: 800;
+            font-size: 0.9rem;
+            background: #ffffff;
+            color: #475569;
+            box-shadow: 3px 3px 7px rgba(186, 196, 214, 0.45), -2px -2px 5px #ffffff;
+            transition: all 0.18s ease;
+        }
+
+        .scale-btn:nth-child(-n+4) input:checked + span {
+            background: #7c3aed;
+            color: #fff;
+            box-shadow: inset 2px 2px 5px rgba(0,0,0,0.2);
+            transform: scale(0.95);
+        }
+
+        .scale-btn:nth-child(5) input:checked + span {
+            background: #64748b;
+            color: #fff;
+            transform: scale(0.95);
+        }
+
+        .scale-btn:nth-child(n+6) input:checked + span {
+            background: #ec4899;
+            color: #fff;
+            box-shadow: inset 2px 2px 5px rgba(0,0,0,0.2);
+            transform: scale(0.95);
+        }
+
+        /* TOPSIS Matris Tablosu */
+        .table-wrap {
+            overflow-x: auto;
+            border-radius: 22px;
+            padding: 6px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0 10px;
+            min-width: 640px;
+        }
+
+        th {
+            font-size: 0.85rem;
+            font-weight: 800;
+            color: #475569;
+            padding: 10px 8px;
+            text-align: center;
+        }
+
+        th:first-child {
+            text-align: left;
+            padding-left: 16px;
+        }
+
+        tbody tr {
+            background: #f8fafc;
+            box-shadow: 5px 5px 12px rgba(186, 196, 214, 0.35), -4px -4px 10px #ffffff;
+            border-radius: 18px;
+        }
+
+        td {
+            padding: 12px 8px;
+            text-align: center;
+        }
+
+        td:first-child {
+            text-align: left;
+            font-weight: 800;
+            padding-left: 16px;
+            border-radius: 18px 0 0 18px;
+            color: #1e293b;
+        }
+
+        td:last-child {
+            border-radius: 0 18px 18px 0;
+        }
+
+        .score-select {
+            padding: 8px 12px;
+            border-radius: 14px;
+            border: none;
+            background: #ffffff;
+            font-weight: 800;
+            color: var(--primary);
+            box-shadow: 3px 3px 7px rgba(186, 196, 214, 0.4), -2px -2px 5px #ffffff;
+            cursor: pointer;
+            outline: none;
+        }
+
+        /* Ana Gönder Butonu */
+        .submit-btn {
+            width: 100%;
+            padding: 18px;
+            border: none;
+            border-radius: 24px;
+            background: linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%);
+            color: white;
+            font-size: 1.15rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: var(--clay-btn);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .submit-btn:active {
+            transform: scale(0.98);
+        }
+
+        /* Yönetici / Excel İndirme Çubuğu */
+        .admin-fab {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #ffffff;
+            color: #334155;
+            border: none;
+            padding: 12px 18px;
+            border-radius: 999px;
+            font-weight: 800;
+            font-size: 0.85rem;
+            cursor: pointer;
+            box-shadow: 8px 8px 18px rgba(0,0,0,0.15), -4px -4px 12px #fff;
+            z-index: 99;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(6px);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .modal-content {
+            background: #ffffff;
+            border-radius: 30px;
+            padding: 28px;
+            max-width: 480px;
+            width: 100%;
+            box-shadow: var(--clay-shadow);
+            text-align: center;
+        }
+
+        .btn-excel {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            border: none;
+            padding: 14px 22px;
+            border-radius: 18px;
+            font-weight: 800;
+            cursor: pointer;
+            margin-top: 14px;
+            width: 100%;
+            box-shadow: 4px 4px 12px rgba(16, 185, 129, 0.3);
+        }
+
+        .toast {
+            display: none;
+            background: #dcfce7;
+            color: #166534;
+            padding: 18px;
+            border-radius: 22px;
+            font-weight: 800;
+            text-align: center;
+            margin-top: 18px;
+            box-shadow: var(--clay-shadow);
+        }
+
+        @media (max-width: 640px) {
+            .two-col { grid-template-columns: 1fr; }
+            .clay-box { padding: 22px 16px; border-radius: 26px; }
+            .scale-btn span { font-size: 0.8rem; padding: 8px 0; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="clay-box header-card">
+        <span class="badge">✨ Karar Destek Sistemleri Araştırması</span>
+        <h1>Yemek Sipariş Uygulamalarının Performans Değerlendirmesi</h1>
+        <p class="subtitle">
+            Bu anket, yemek sipariş uygulamalarının performansını 5 ana kriter üzerinden değerlendirmeyi hedefler. 
+            Veriler, <strong>AHP</strong> yöntemi ile kriter ağırlıklarını belirlemek ve <strong>TOPSIS</strong> yöntemi ile en iyi uygulamayı sıralamak için kullanılacaktır. Tüm veriler anonim olarak toplanmaktadır.
+        </p>
+    </div>
+
+    <form id="surveyForm">
+        <!-- Soru 1 -->
+        <div class="clay-box">
+            <div class="section-title"><span class="step-pill">1</span> Yemek sipariş uygulamalarını ne sıklıkla kullanırsınız?</div>
+            <div class="options-grid">
+                <label class="clay-option"><input type="radio" name="siklik" value="Her gün" required><span>Her gün</span></label>
+                <label class="clay-option"><input type="radio" name="siklik" value="Haftada birkaç kez"><span>Haftada birkaç kez</span></label>
+                <label class="clay-option"><input type="radio" name="siklik" value="Ayda birkaç kez"><span>Ayda birkaç kez</span></label>
+                <label class="clay-option"><input type="radio" name="siklik" value="Nadiren"><span>Nadiren</span></label>
+                <label class="clay-option"><input type="radio" name="siklik" value="Hiç kullanmıyorum"><span>Hiç kullanmıyorum</span></label>
+            </div>
+        </div>
+
+        <!-- Soru 2 -->
+        <div class="clay-box">
+            <div class="section-title"><span class="step-pill">2</span> En sık kullandığınız yemek sipariş uygulaması hangisidir?</div>
+            <div class="options-grid">
+                <label class="clay-option"><input type="radio" name="uygulama" value="Yemeksepeti" required><span>Yemeksepeti</span></label>
+                <label class="clay-option"><input type="radio" name="uygulama" value="Getir"><span>Getir</span></label>
+                <label class="clay-option"><input type="radio" name="uygulama" value="Trendyol Go (Uber Eats)"><span>Trendyol Go (Uber Eats)</span></label>
+                <label class="clay-option"><input type="radio" name="uygulama" value="Migros Yemek"><span>Migros Yemek</span></label>
+                <label class="clay-option"><input type="radio" name="uygulama" value="Fuudy"><span>Fuudy</span></label>
+                <label class="clay-option"><input type="radio" name="uygulama" value="Diğer" id="digerRadio"><span>Diğer</span></label>
+            </div>
+            <input type="text" id="digerText" class="clay-input" placeholder="Diğer seçeneğini işaretlediyseniz uygulama adını yazınız..." style="display:none;">
+        </div>
+
+        <!-- Soru 3 & 4 -->
+        <div class="clay-box">
+            <div class="two-col">
+                <div>
+                    <div class="section-title"><span class="step-pill">3</span> Yaşınız</div>
+                    <input type="number" name="yas" min="15" max="90" class="clay-input" placeholder="Örn: 22" required>
+                </div>
+                <div>
+                    <div class="section-title"><span class="step-pill">4</span> Cinsiyetiniz</div>
+                    <div class="options-grid" style="grid-template-columns: 1fr 1fr; margin-top: 8px;">
+                        <label class="clay-option"><input type="radio" name="cinsiyet" value="Kadın" required><span>Kadın</span></label>
+                        <label class="clay-option"><input type="radio" name="cinsiyet" value="Erkek"><span>Erkek</span></label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- AHP İkili Karşılaştırma -->
+        <div class="clay-box">
+            <div class="section-title"><span class="step-pill">5</span> Kriterlerin İkili Karşılaştırması (AHP)</div>
+            <div class="ahp-guide">
+                <strong>Nasıl İşaretlenir?</strong> Sol ve sağ taraftaki kriterlerden hangisi sizin için daha önemliyse, o tarafa yakın olan dereceyi seçin.<br>
+                <strong>1:</strong> Eşit Önemli &nbsp;|&nbsp; <strong>3:</strong> Biraz Daha Önemli &nbsp;|&nbsp; <strong>5:</strong> Kuvvetli Önemli &nbsp;|&nbsp; <strong>7:</strong> Çok Kuvvetli &nbsp;|&nbsp; <strong>9:</strong> Mutlak Önemli
+            </div>
+            <div id="ahpContainer"></div>
+        </div>
+
+        <!-- TOPSIS Puanlama Matrisi -->
+        <div class="clay-box">
+            <div class="section-title"><span class="step-pill">6</span> Uygulama Performans Puanlaması (TOPSIS)</div>
+            <p style="color: var(--text-muted); font-size: 0.92rem; margin-bottom: 14px;">
+                Aşağıdaki tabloda her uygulamayı beş kriter açısından <strong>1 (Çok Kötü)</strong> ile <strong>5 (Çok İyi)</strong> arasında puanlayınız.
+            </p>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Uygulama</th>
+                            <th>Teslimat Hızı</th>
+                            <th>Kullanım Kolaylığı</th>
+                            <th>Fiyat ve Kampanyalar</th>
+                            <th>Restoran Çeşitliliği</th>
+                            <th>Müşteri Desteği</th>
+                        </tr>
+                    </thead>
+                    <tbody id="topsisBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <button type="submit" class="submit-btn" id="submitBtn">Anketi Gönder 🚀</button>
+        <div class="toast" id="toastMsg">🎉 Teşekkürler! Yanıtınız başarıyla kaydedildi.</div>
+    </form>
+</div>
+
+<!-- Yönetici Excel İndirme Butonu -->
+<button class="admin-fab" onclick="openAdmin()">📊 Excel / Veri Paneli</button>
+
+<div class="modal" id="adminModal">
+    <div class="modal-content">
+        <h3 style="margin-bottom:8px;">📊 Katılımcı Verileri</h3>
+        <p style="font-size:0.9rem; color:#64748b;" id="recordCountText">Kayıtlı yanıt sayısı kontrol ediliyor...</p>
+        <button class="btn-excel" onclick="exportToExcel()">📥 Tüm Yanıtları Excel (.xlsx) İndir</button>
+        <button onclick="closeAdmin()" style="margin-top:12px; background:none; border:none; color:#64748b; font-weight:700; cursor:pointer;">Kapat</button>
+    </div>
+</div>
+
+<script>
+    // =========================================================================
+    // BURAYA GOOGLE APPS SCRIPT WEB APP URL'Nİ YAPIŞTIRIRSAN HERKESİN VERİSİ
+    // TEK BİR GOOGLE E-TABLO'DA TOPLANIR (Boş bırakırsan tarayıcı hafızasına yazar)
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbye-i4l8bYcd36GTja23hJwUJPCbhos4MFpKjdvQSvGn9kBmoSVAQWsrtVlWE-1slVq/exec"; 
+    // =========================================================================
+
+    const ahpPairs = [
+        ["Teslimat Hızı", "Uygulama Kullanım Kolaylığı"],
+        ["Teslimat Hızı", "Fiyat ve Kampanyalar"],
+        ["Teslimat Hızı", "Restoran Çeşitliliği"],
+        ["Teslimat Hızı", "Müşteri Desteği"],
+        ["Uygulama Kullanım Kolaylığı", "Fiyat ve Kampanyalar"],
+        ["Uygulama Kullanım Kolaylığı", "Restoran Çeşitliliği"],
+        ["Uygulama Kullanım Kolaylığı", "Müşteri Desteği"],
+        ["Fiyat ve Kampanyalar", "Restoran Çeşitliliği"],
+        ["Fiyat ve Kampanyalar", "Müşteri Desteği"],
+        ["Restoran Çeşitliliği", "Müşteri Desteği"]
+    ];
+
+    const scaleValues = [
+        { label: "9", val: "9 (Sol)" },
+        { label: "7", val: "7 (Sol)" },
+        { label: "5", val: "5 (Sol)" },
+        { label: "3", val: "3 (Sol)" },
+        { label: "1", val: "1 (Eşit)" },
+        { label: "3", val: "3 (Sağ)" },
+        { label: "5", val: "5 (Sağ)" },
+        { label: "7", val: "7 (Sağ)" },
+        { label: "9", val: "9 (Sağ)" }
+    ];
+
+    // AHP Satırlarını Oluştur
+    const ahpContainer = document.getElementById("ahpContainer");
+    ahpPairs.forEach((pair, idx) => {
+        const row = document.createElement("div");
+        row.className = "ahp-row";
+        let radiosHtml = scaleValues.map((s, sIdx) => `
+            <label class="scale-btn">
+                <input type="radio" name="ahp_${idx}" value="${s.val}" ${sIdx === 4 ? "checked" : ""} required>
+                <span>${s.label}</span>
+            </label>
+        `).join("");
+
+        row.innerHTML = `
+            <div class="ahp-labels">
+                <span class="crit-left">${pair[0]}</span>
+                <span style="font-size:0.8rem; color:#94a3b8;">vs</span>
+                <span class="crit-right">${pair[1]}</span>
+            </div>
+            <div class="scale-group">${radiosHtml}</div>
+        `;
+        ahpContainer.appendChild(row);
+    });
+
+    // TOPSIS Satırlarını Oluştur
+    const apps = ["Yemeksepeti", "Getir", "Trendyol Go (Uber Eats)", "Migros Yemek", "Fuudy"];
+    const criteria = ["Hiz", "Kullanim", "Fiyat", "Cesitlilik", "Destek"];
+    const topsisBody = document.getElementById("topsisBody");
+
+    apps.forEach((app, aIdx) => {
+        const tr = document.createElement("tr");
+        let cells = `<td>${app}</td>`;
+        criteria.forEach((crit) => {
+            cells += `
+                <td>
+                    <select name="topsis_${aIdx}_${crit}" class="score-select" required>
+                        <option value="" disabled selected>Seç</option>
+                        <option value="1">1</option>
+                        <option value="2">2</option>
+                        <option value="3">3</option>
+                        <option value="4">4</option>
+                        <option value="5">5</option>
+                    </select>
+                </td>
+            `;
+        });
+        tr.innerHTML = cells;
+        topsisBody.appendChild(tr);
+    });
+
+    // "Diğer" seçeneği kutusu kontrolü
+    document.querySelectorAll('input[name="uygulama"]').forEach(radio => {
+        radio.addEventListener('change', () => {
+            const digerInput = document.getElementById('digerText');
+            digerInput.style.display = document.getElementById('digerRadio').checked ? 'block' : 'none';
+            digerInput.required = document.getElementById('digerRadio').checked;
+        });
+    });
+
+    // Form Gönderme
+    document.getElementById("surveyForm").addEventListener("submit", async function(e) {
+        e.preventDefault();
+        const btn = document.getElementById("submitBtn");
+        btn.disabled = true;
+        btn.innerText = "Kaydediliyor...";
+
+        const formData = new FormData(this);
+        const record = {
+            "Tarih": new Date().toLocaleString("tr-TR"),
+            "Kullanım Sıklığı": formData.get("siklik"),
+            "En Sık Uygulama": formData.get("uygulama") === "Diğer" ? document.getElementById("digerText").value : formData.get("uygulama"),
+            "Yaş": formData.get("yas"),
+            "Cinsiyet": formData.get("cinsiyet")
+        };
+
+        ahpPairs.forEach((pair, idx) => {
+            record[`AHP: ${pair[0]} vs ${pair[1]}`] = formData.get(`ahp_${idx}`);
+        });
+
+        apps.forEach((app, aIdx) => {
+            criteria.forEach((crit) => {
+                record[`${app} - ${crit}`] = formData.get(`topsis_${aIdx}_${crit}`);
+            });
+        });
+
+        // Yerel yedekleme
+        const existing = JSON.parse(localStorage.getItem("yemek_anket_verileri") || "[]");
+        existing.push(record);
+        localStorage.setItem("yemek_anket_verileri", JSON.stringify(existing));
+
+        // Google Sheets varsa oraya da gönder
+        if (GOOGLE_SCRIPT_URL) {
+            try {
+                await fetch(GOOGLE_SCRIPT_URL, {
+                    method: "POST",
+                    mode: "no-cors",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(record)
+                });
+            } catch (err) {
+                console.error("Bulut kayıt hatası:", err);
+            }
+        }
+
+        document.getElementById("toastMsg").style.display = "block";
+        btn.innerText = "Gönderildi ✓";
+        this.reset();
+        setTimeout(() => {
+            btn.disabled = false;
+            btn.innerText = "Anketi Gönder 🚀";
+        }, 3000);
+    });
+
+    function openAdmin() {
+        const data = JSON.parse(localStorage.getItem("yemek_anket_verileri") || "[]");
+        document.getElementById("recordCountText").innerText = `Bu cihazda kayıtlı ${data.length} adet anket yanıtı bulunuyor.`;
+        document.getElementById("adminModal").style.display = "flex";
+    }
+
+    function closeAdmin() {
+        document.getElementById("adminModal").style.display = "none";
+    }
+
+    function exportToExcel() {
+        const data = JSON.parse(localStorage.getItem("yemek_anket_verileri") || "[]");
+        if (data.length === 0) {
+            alert("Henüz indirilecek veri bulunmuyor!");
+            return;
+        }
+        const ws = XLSX.utils.json_to_sheet(data);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Anket_Sonuclari");
+        XLSX.writeFile(wb, "Yemek_Uygulamalari_Anket_Verileri.xlsx");
+    }
+</script>
+</body>
+</html>
